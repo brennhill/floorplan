@@ -166,7 +166,25 @@ export function mapDir(root, { migrate = !isUnattended() } = {}) {
   return dir;
 }
 /** Extra directories skipped when walking outside of git (where .gitignore can't help). */
-export const WALK_IGNORE_DIRS = new Set([...HARD_IGNORE_DIRS, 'dist', 'build', 'out', 'target', 'coverage', '.cache', 'vendor', 'bin', 'obj', 'env', '.vscode', '.claude']);
+export const WALK_IGNORE_DIRS = new Set([...HARD_IGNORE_DIRS, 'dist', 'build', 'out', 'target', '.cache', 'vendor', 'bin', 'obj', 'env', '.vscode', '.claude']);
+
+// Coverage reports, told apart from a source folder that happens to be called "coverage".
+const COVERAGE_NAMES = new Set(['coverage', 'htmlcov']);
+const COVERAGE_ARTIFACTS = new Set(['lcov.info', 'coverage-final.json', 'coverage-summary.json', 'clover.xml', 'cobertura-coverage.xml', 'coverage.xml', '.coverage', 'coverage_html.js', 'lcov-report']);
+const SOURCE_MARKERS = new Set(['__init__.py', 'package.json', 'go.mod', 'Cargo.toml']);
+
+/**
+ * True for a folder of coverage output: one holding a coverage artifact (lcov.info, coverage-final.json,
+ * .coverage…), or a `coverage/` or `htmlcov/` folder at the top of the walk. Never a source package: a
+ * folder with __init__.py, package.json, go.mod or Cargo.toml is code, whatever it's called.
+ */
+export function isCoverageOutput(abs, { atRoot = false } = {}) {
+  let names;
+  try { names = fs.readdirSync(abs); } catch { return false; }
+  if (names.some((n) => SOURCE_MARKERS.has(n))) return false;
+  if (names.some((n) => COVERAGE_ARTIFACTS.has(n))) return true;
+  return atRoot && COVERAGE_NAMES.has(path.basename(abs));
+}
 
 export function classify(relPath, bytes, { themes } = {}) {
   const base = path.posix.basename(relPath).toLowerCase();
@@ -274,7 +292,8 @@ export function discover(root, { includeWorktrees = false, maxLooseFiles = 5000 
       const abs = path.join(dir, e.name);
       if (e.isSymbolicLink()) continue;
       if (e.isDirectory()) {
-        if (WALK_IGNORE_DIRS.has(e.name) || (e.name.startsWith('.') && e.name !== '.github')) {
+        const ignored = WALK_IGNORE_DIRS.has(e.name) || (e.name.startsWith('.') && e.name !== '.github');
+        if (ignored || isCoverageOutput(abs, { atRoot: depth === 0 })) {
           if (!['.git', 'node_modules', '__pycache__'].includes(e.name)) skipped.push({ path: rel(root, abs), reason: 'ignored directory' });
           continue;
         }
