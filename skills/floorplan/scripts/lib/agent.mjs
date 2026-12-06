@@ -1,15 +1,38 @@
-// Which coding agent is running the skill: Claude Code or Codex. The map records it, so its Ask bar and
-// "Fix with …" prompts name the right one, and serve.mjs answers through the same CLI.
+// Which coding agent is running the skill. The map records it, so its Ask bar and "Fix with …" prompts name
+// the right one, and serve.mjs answers through the same CLI when it can.
 // --agent <name> (or FLOORPLAN_AGENT) decides; otherwise each agent is recognised by the variables it sets
-// for every command it runs, and anything else is taken to be Claude Code. Adding an agent is an entry here.
+// for every command it runs. Adding an agent is an entry here.
+// "none" names no agent: the map says "your AI coding agent" and AI in its prompts. It's what any agent that
+// isn't recognised gets (Floorplan works in any agent that can run commands and read files: see
+// INSTRUCTIONS.md), and what maps made without an agent session get (in CI, in scripts, from your own
+// tooling). Unattended mode (FLOORPLAN_UNATTENDED=1) implies it unless one is named.
+import { isUnattended } from './common.mjs';
+
 const DETECT = {
-  claude: () => false, // the default
+  // Codex first: its own variables are the more specific sign when both agents' variables are set
   codex: (env) => !!(env.CODEX_THREAD_ID || env.CODEX_SESSION_ID),
+  claude: (env) => !!(env.CLAUDECODE || env.CLAUDE_CODE_ENTRYPOINT),
+  none: () => false, // the default
 };
 export const AGENTS = Object.keys(DETECT);
 
 export function detectAgent(args = {}, env = process.env) {
   const v = String(args.agent || env.FLOORPLAN_AGENT || '').toLowerCase();
   if (AGENTS.includes(v)) return v;
-  return AGENTS.find((a) => DETECT[a](env)) || 'claude';
+  if (isUnattended(env)) return 'none';
+  return AGENTS.find((a) => DETECT[a](env)) || 'none';
+}
+
+const CLI_NAMES = { claude: 'the Claude Code CLI', codex: 'Codex' };
+/**
+ * What the CLI answering the map's questions is called, for open.mjs: its usual name, or, when its --version
+ * names another program (a wrapper installed under the same command, `devin 3000.11.238` answering to
+ * `claude`), that program, so the label never claims Claude Code or Codex for something else.
+ */
+export function cliLabel(engine, version = '') {
+  const usual = CLI_NAMES[engine] || CLI_NAMES.claude;
+  const v = String(version || '').trim();
+  const named = /^([A-Za-z][\w.-]{0,40})\s+v?\d/.exec(v)?.[1];
+  if (!named || new RegExp(engine === 'codex' ? 'codex' : 'claude', 'i').test(v)) return usual;
+  return `${named}, found as the ${engine === 'codex' ? 'codex' : 'claude'} command`;
 }
