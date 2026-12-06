@@ -2,7 +2,7 @@
 
 Prefer to watch? The [walkthrough video](https://youtu.be/NTUUzC7L_NQ) covers installing Floorplan and touring a finished map.
 
-Floorplan works in **Claude Code** and in **Codex**. Making and using a map is the same in both; only installing differs. This guide shows Claude Code, and [Floorplan in Codex](codex.md) has the Codex steps.
+Floorplan works in **Claude Code** and in **Codex**, and in any other coding agent that can run commands and read files. Making and using a map is the same in all of them; only installing differs. This guide shows Claude Code, [Floorplan in Codex](codex.md) has the Codex steps, and [Floorplan in any coding agent](any-agent.md) covers the rest.
 
 ## What you need
 

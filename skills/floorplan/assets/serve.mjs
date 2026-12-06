@@ -171,13 +171,16 @@ const ENGINES = {
     run: codexRun,
   },
 };
-// --engine (or FLOORPLAN_ENGINE) decides; otherwise the agent that built the map, then the others in order
+// --engine (or FLOORPLAN_ENGINE) decides; otherwise the agent that built the map, then the others in order.
+// A map built by an agent with no engine here (meta.agent "none") wants none in particular: any installed one answers.
 const builtBy = (() => { try { return readJson(path.join(here, 'graph.json')).meta?.agent; } catch { return null; } })();
 const asked = opt('engine', process.env.FLOORPLAN_ENGINE);
 const isEngine = (k) => typeof k === 'string' && Object.hasOwn(ENGINES, k);
-const want = isEngine(asked) ? asked : isEngine(builtBy) ? builtBy : 'claude';
+const want = isEngine(asked) ? asked : isEngine(builtBy) ? builtBy : null;
+/** What's missing when no engine was found: the wanted one, or any of them. */
+const wantName = want ? ENGINES[want].name : Object.values(ENGINES).map((e) => e.name).join(' or ');
 let engine = null, cli = null;
-for (const k of isEngine(asked) ? [asked] : [want, ...Object.keys(ENGINES).filter((k) => k !== want)]) { cli = ENGINES[k].find(); if (cli) { engine = k; break; } }
+for (const k of isEngine(asked) ? [asked] : [...(want ? [want] : []), ...Object.keys(ENGINES).filter((k) => k !== want)]) { cli = ENGINES[k].find(); if (cli) { engine = k; break; } }
 const canChange = !engine || ENGINES[engine].structured;
 // Started from inside a Claude Code or Codex session? Don't let the CLI think it's nested in it.
 function cliEnv() {
@@ -426,7 +429,7 @@ function runAgent(res, send, body) {
 function ask(req, res, body) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
   const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
-  if (!cli) { send('failure', { code: 'cli_missing', message: `${ENGINES[want].name} not found.` }); return res.end(); }
+  if (!cli) { send('failure', { code: 'cli_missing', message: `${wantName} not found.` }); return res.end(); }
   if (body.mode === 'change') return changePlan(res, send, body);
   runAgent(res, send, body)
     .then((a) => send('answer', a), (e) => { if (e !== CLOSED) send('failure', { code: failCode(e.message), message: e.message }); })
@@ -669,7 +672,9 @@ server.on('listening', () => {
   console.log(`Floorplan: ${u}`);
   console.log(cli
     ? `asking via ${ENGINES[engine].name} ${version || ''} (${cli.path})${model ? `, model ${model}` : ''}`
-    : `${ENGINES[want].name} not found: the map works, but asking questions needs it (${ENGINES[want].site}). Pass --${want} <path> if it is installed somewhere unusual.`);
+    : want
+      ? `${ENGINES[want].name} not found: the map works, but asking questions needs it (${ENGINES[want].site}). Pass --${want} <path> if it is installed somewhere unusual.`
+      : `No command-line agent that can answer was found: the map works, but asking questions needs ${wantName} (${Object.values(ENGINES).map((e) => e.site).join(', ')}). Pass ${Object.keys(ENGINES).map((k) => `--${k} <path>`).join(' or ')} if one is installed somewhere unusual.`);
   if (!has('no-open')) {
     const opener = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]];
     try { spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).unref(); } catch {}

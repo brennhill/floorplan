@@ -687,9 +687,9 @@ report.push(graph.recent
   : `RECENT WORK  none highlighted${fs.existsSync(recentFile) ? '' : ' (no recent-work.json)'}`);
 // point future Claude Code sessions in this project at the map. Codex has no personal, uncommitted
 // equivalent (AGENTS.md is shared with the team), so a map built by Codex leaves the project's notes alone,
-// and so does a map made without an agent session. Unattended mode never writes outside the map folder.
+// and so does a map made by an agent Floorplan doesn't recognise, or without an agent session. Unattended mode never writes outside the map folder.
 if (agent === 'codex') report.push('AGENT  Codex: questions on the map run through Codex');
-if (agent === 'none') report.push("AGENT  none: made without an agent session, so the map's prompts don't name one");
+if (agent === 'none') report.push(`AGENT  none named: ${unattended ? 'made without an agent session' : 'not an agent Floorplan recognises'}, so the map's prompts say "your AI coding agent"`);
 let claudeNote = null;
 if (scan.blueprint) report.push('BLUEPRINT  planned, not built yet: drawn from floorplan/plan.json');
 else if (unattended) report.push(`CLAUDE.LOCAL.MD  ${claudeNote = 'left alone (unattended mode writes only inside the map folder)'}`);

@@ -41,7 +41,7 @@ In Claude Code, while the skill is in use, it pre-approves one kind of command: 
 
 ### The workflow file
 
-`skills/floorplan/workflow.json` is data, not code: the same steps as SKILL.md, for people who run Floorplan from their own scripts or CI ([Running without an agent session](unattended.md)). Nothing in Floorplan reads it to decide what to run.
+`skills/floorplan/workflow.json` is data, not code: the same steps as INSTRUCTIONS.md, for people who run Floorplan from their own scripts or CI ([Running without an agent session](unattended.md)). Nothing in Floorplan reads it to decide what to run.
 
 ### Three things worth explaining
 
@@ -91,7 +91,7 @@ It prints either that all files are identical, or which ones changed, are extra 
 ## The honest limits
 
 - Claude Code and Codex install a plugin from its repository, and an update brings whatever the newest release contains, for this plugin as for any other. Releases are made only by the maintainer, and `main` is protected: its history can't be rewritten or deleted. Outside pull requests are reviewed before they're run or merged, and the checks above run on every one of them. Before you update, you can read the changes in the [changelog](../CHANGELOG.md) and verify the new version with its checksums.
-- Floorplan works by having Claude or Codex read your code to describe it. That goes to Anthropic or OpenAI under your account, like any other task you give them. See [Privacy and security](privacy-and-security.md).
+- Floorplan works by having your coding agent (Claude Code, Codex or another) read your code to describe it. That goes to whoever runs your agent's model, under your account, like any other task you give it. See [Privacy and security](privacy-and-security.md).
 
 ## Found something?
 

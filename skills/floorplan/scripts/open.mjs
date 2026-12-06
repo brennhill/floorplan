@@ -99,5 +99,7 @@ const CLI = {
 };
 console.log(health?.cli
   ? `ASK  works: questions run through ${cliLabel(health.engine, health.version)}${health.version ? ' (' + health.version + ')' : ''}`
-  : `ASK  needs ${(CLI[health?.want] || CLI.claude).name}, which was not found; the map itself works (${(CLI[health?.want] || CLI.claude).docs})`);
+  : CLI[health?.want]
+    ? `ASK  needs ${CLI[health.want].name}, which was not found; the map itself works (${CLI[health.want].docs})`
+    : `ASK  needs a command-line agent that can answer (${Object.values(CLI).map((c) => c.name).join(' or ')}), and none was found; the map itself works (${Object.values(CLI).map((c) => c.docs).join(', ')})`);
 console.log(`SERVER  runs in the background, updates open tabs when the map is rebuilt, and stops ${IDLE_MINUTES / 60} hours after the last tab closes. Stop it now: node ${rel}/serve.mjs --stop`);

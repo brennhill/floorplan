@@ -2,7 +2,7 @@
   "schema": "floorplan/workflow@1",
   "title": "Making and updating a Floorplan map without an agent session",
   "about": [
-    "This file describes, as data, the steps SKILL.md describes in prose: which scripts to run, which jobs need a model, what each job is given, what it must answer and when it's done.",
+    "This file describes, as data, the steps INSTRUCTIONS.md describes in prose: which scripts to run, which jobs need a model, what each job is given, what it must answer and when it's done.",
     "It's for running Floorplan without an agent session: in CI, in scripts, or from your own tooling, with any model that can read files and return JSON. A small program (a driver) reads this file and follows it.",
     "The scripts do everything mechanical and never call a model. A model only ever writes JSON files: floorplan/architecture.json, floorplan/descriptions/<key>.json and floorplan/recent-work.json.",
     "docs/unattended.md explains the format with a worked example. tests/unattended.test.mjs contains a small driver that follows this file."
@@ -51,7 +51,7 @@
     "choose": [
       { "when": [{ "path": "status.state", "op": "in", "value": ["map", "blueprint"] }], "workflow": "refresh" },
       { "when": [{ "path": "status.state", "op": "in", "value": ["none", "unbuilt"] }], "workflow": "first_map" },
-      { "when": [{ "path": "status.state", "op": "in", "value": ["blueprint-started", "unknown"] }], "fail": "This folder holds a blueprint that was never drawn, or its map couldn't be read. That needs a person: see SKILL.md." }
+      { "when": [{ "path": "status.state", "op": "in", "value": ["blueprint-started", "unknown"] }], "fail": "This folder holds a blueprint that was never drawn, or its map couldn't be read. That needs a person: see INSTRUCTIONS.md." }
     ]
   },
 
@@ -111,7 +111,7 @@
           "handlers": {
             "first_map": "first_map",
             "fix_scan": { "fail": "The scan stopped (a repo git can't list, or no files at all). That needs fixing on the machine: see refresh.errors." },
-            "fix_plan": { "fail": "plan.json has problems. Blueprints need a person: see SKILL.md." },
+            "fix_plan": { "fail": "plan.json has problems. Blueprints need a person: see INSTRUCTIONS.md." },
             "blueprint": { "skip": true },
             "fix_build": "fix_build",
             "assign_new_files": "assign_new_files",
@@ -192,7 +192,7 @@
 
   "jobs": {
     "architecture": {
-      "about": "SKILL.md steps 2-4: decide what the parts of the app are, and write architecture.json.",
+      "about": "INSTRUCTIONS.md steps 2-4: decide what the parts of the app are, and write architecture.json.",
       "read": ["references/schema.md", "references/choosing-boundaries.md", "references/writing-descriptions.md"],
       "input": [
         { "name": "Scan summary", "from": "scan.summary" },
@@ -259,7 +259,7 @@
     },
 
     "descriptions": {
-      "about": "SKILL.md step 6, one worksheet per run: a name and a one-line description for every file and endpoint in it.",
+      "about": "INSTRUCTIONS.md step 6, one worksheet per run: a name and a one-line description for every file and endpoint in it.",
       "read": ["references/writing-descriptions.md"],
       "input": [
         { "name": "Worksheet", "file": "{worksheet.worksheet}" },
@@ -281,7 +281,7 @@
     },
 
     "recent_work": {
-      "about": "SKILL.md step 7 without a conversation: the facts from recent.mjs (changes since the last map, uncommitted changes, recent commits) are the only source.",
+      "about": "INSTRUCTIONS.md step 7 without a conversation: the facts from recent.mjs (changes since the last map, uncommitted changes, recent commits) are the only source.",
       "read": ["references/schema.md"],
       "input": [
         { "name": "Recent work facts", "from": "recent.text" }

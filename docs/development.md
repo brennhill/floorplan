@@ -13,20 +13,21 @@
 .agents/plugins/
   marketplace.json     this repo as a Codex marketplace
 skills/floorplan/
-  SKILL.md             the workflow Claude and Codex follow
+  INSTRUCTIONS.md      the workflow, for any coding agent that can run commands and read files (names no agent)
+  SKILL.md             the Claude Code and Codex adapter: sends them to INSTRUCTIONS.md, adds what only they have
   agents/openai.yaml   how Codex lists the skill
-  workflow.json        the same steps as SKILL.md, as data, for running without an agent session
-  references/          formats and style guides Claude reads while working
+  workflow.json        the same steps as INSTRUCTIONS.md, as data, for running without an agent session
+  references/          formats and style guides the agent reads while working
     schema.md                architecture.json and recent-work.json
     choosing-boundaries.md   how to carve a codebase into a good map
     writing-descriptions.md  plain-language names and descriptions
     blueprint.md             plan.json, for a map planned from a PRD
-  scripts/             Node.js, no dependencies; Claude runs these
+  scripts/             Node.js, no dependencies; the agent runs these
     status.mjs     is there a map, and how stale is it (runs when the skill loads)
     scan.mjs       repos, files, imports, endpoints, requests → .cache/scan.json
     plan.mjs       a blueprint's plan.json → the same .cache/scan.json
     build.mjs      validate, assign files, connect, Health, screens → graph.json + index.html
-    describe.mjs   worksheets for Claude to name and describe files and endpoints
+    describe.mjs   worksheets for the agent to name and describe files and endpoints
     refresh.mjs    incremental update: re-scan, carry over, flag changes, rebuild
     recent.mjs     facts for marking recent work
     open.mjs       start or reuse the map's server, and open the browser
@@ -126,6 +127,7 @@ The tests use Node's built-in test runner, so there's nothing to install (`npm t
 | `export.test.mjs` | exporting a copy to share: what's left out by default, the extras when asked, the Export button's endpoint |
 | `phone.test.mjs` | phone and tablet layout: the top bar wraps instead of overflowing, icon-only buttons keep a name, 44 px touch targets, the details sheet that opens when a box is tapped, the zoom buttons in the top row, the folding description and the AI-tool note shown only while asking (checks on the built page, not a real screen) |
 | `ask.test.mjs` | asking through Claude Code or Codex: which one is used, read-only, follow-ups, sign-in errors (stand-in CLIs in `fixtures/fake-cli/`) |
+| `any-agent.test.mjs` | the instructions any agent follows (`INSTRUCTIONS.md`) name no agent, model or vendor and point only at files that exist, and `SKILL.md` stays a thin adapter over them |
 | `agents.test.mjs` | telling Claude Code from Codex, what a map built by each records and writes, and the name open.mjs gives the program that answers questions (another program answering to the `claude` command is named as itself) |
 | `unattended.test.mjs` | running without an agent session: a small driver follows `workflow.json` through a first map and a refresh with canned answers, using only `--json` and exit codes; the optional plain-language step (reworded, left alone, rejected for changing more than wording, or failed, with the map completing every time); nothing written outside `floorplan/`, a map that names no agent, git failures that fail loudly, the workflow file's names and schemas, `maskSecrets` as a stable export, and no change without unattended mode |
 | `read-only-install.test.mjs` | a skill whose files are read-only builds a map twice, and the files it puts next to the map stay writable, including over read-only ones an earlier version left (skips itself where read-only doesn't stop the user writing) |
@@ -153,8 +155,10 @@ Files in `skills/floorplan/assets/ui/` are inlined into every map, in name order
 
 ## Adding an agent
 
-There are two lists, and an agent can be on one or both:
-- **The agent that built the map**, in `scripts/lib/agent.mjs`: an entry in `DETECT` that recognises it from the variables it sets for every command it runs. The map records it, so its prompts name the right agent.
+Floorplan already works in any agent that can run commands and read files, through `skills/floorplan/INSTRUCTIONS.md` ([Any coding agent](any-agent.md)). Keep that file free of any one agent's name or syntax (`tests/any-agent.test.mjs` checks). What only one agent has goes in its adapter: for Claude Code and Codex, a section of `SKILL.md`.
+
+To make the scripts and the map know an agent by name, there are two lists, and an agent can be on one or both:
+- **The agent that built the map**, in `scripts/lib/agent.mjs`: an entry in `DETECT` that recognises it from the variables it sets for every command it runs. The map records it, so its prompts name the right agent. An agent not on the list is recorded as `none`, and the map says "your AI coding agent".
 - **The agent that answers questions**, in `assets/serve.mjs`: an entry in `ENGINES` with its name, where to get it, `find` (where its CLI lives, plus a `--<name> <path>` override) and `run` (the arguments and how to read its output into progress and an answer).
 
 An engine must be read-only in a way its CLI enforces, not only because the prompt asks; if it can't be, say so plainly in the docs. Set `structured: true` only when the CLI holds answers to the schema, because changing a blueprint from the map relies on it; without it, the map doesn't offer Change. Never take the command to run from the page or from saved settings. Add a stand-in CLI to `tests/fixtures/fake-cli/` and tests like `ask.test.mjs`.
@@ -164,7 +168,7 @@ An engine must be read-only in a way its CLI enforces, not only because the prom
 - **No dependencies.** The scripts must run anywhere Node 18+ does, with nothing to install.
 - **Plain language first.** Anything the map shows people should make sense to an app's owner, not just its engineers.
 - **Never store or print secret values.** Health findings record where a secret is and a masked hint, never the value.
-- **One description of the process.** `workflow.json` describes the same steps as SKILL.md, for running Floorplan without an agent session ([unattended.md](unattended.md)). When you change one, change the other, and point at `references/` rather than repeating them.
+- **One description of the process.** `workflow.json` describes the same steps as INSTRUCTIONS.md, for running Floorplan without an agent session ([unattended.md](unattended.md)). When you change one, change the other, and point at `references/` rather than repeating them.
 - **Keep examples generic.** Code comments, docs and prompts must not describe any real private project.
 
 ## Maintaining

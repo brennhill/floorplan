@@ -1,18 +1,30 @@
-// Claude Code and Codex: the skill notices which one is running it, and the map remembers, so its
-// Ask bar and "Fix with …" prompts name the right one. Only Claude Code gets the CLAUDE.local.md note.
+// Which agent made the map: the skill notices Claude Code and Codex, and records any other agent as
+// unnamed, and the map remembers, so its Ask bar and "Fix with …" prompts name the right one, or none.
+// Only Claude Code gets the CLAUDE.local.md note.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { lib, shopApp, run, readGraph, readJson, cleanup } from './helpers.mjs';
+import { execFileSync } from 'node:child_process';
+import { lib, shopApp, run, readGraph, readJson, cleanup, SKILL } from './helpers.mjs';
 
 const { detectAgent, cliLabel } = await lib('agent.mjs');
 
 test('Codex is recognised by the variables it sets for every command', () => {
   assert.equal(detectAgent({}, { CODEX_THREAD_ID: 'abc' }), 'codex');
   assert.equal(detectAgent({}, { CODEX_SESSION_ID: 'abc' }), 'codex');
-  assert.equal(detectAgent({}, {}), 'claude');
+});
+
+test('Claude Code is recognised by the variables it sets for every command', () => {
   assert.equal(detectAgent({}, { CLAUDECODE: '1' }), 'claude');
+  assert.equal(detectAgent({}, { CLAUDE_CODE_ENTRYPOINT: 'cli' }), 'claude');
+  // Codex's own variables are the more specific sign when both are set (one agent started inside the other)
+  assert.equal(detectAgent({}, { CLAUDECODE: '1', CODEX_THREAD_ID: 'abc' }), 'codex');
+});
+
+test('any other agent is recorded as unnamed, so the map names no particular agent', () => {
+  assert.equal(detectAgent({}, {}), 'none');
+  assert.equal(detectAgent({}, { TERM_PROGRAM: 'vscode', SOME_OTHER_AGENT: '1' }), 'none');
 });
 
 test('--agent and FLOORPLAN_AGENT override the guess, and nonsense is ignored', () => {
@@ -31,6 +43,20 @@ test('a map built under Codex records it, and leaves the project notes alone', (
     assert.match(out, /AGENT {2}Codex/);
     assert.ok(!fs.existsSync(path.join(root, 'CLAUDE.local.md')), 'no CLAUDE.local.md');
     assert.ok(!fs.existsSync(path.join(root, 'AGENTS.md')), 'no AGENTS.md');
+  } finally { cleanup(root); }
+});
+
+test('a map built by an agent Floorplan doesn\'t recognise names none, and leaves the project notes alone', () => {
+  const root = shopApp();
+  // as if run by any other agent: no variables from Claude Code or Codex, and nothing named
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|CODEX|FLOORPLAN_)/.test(k)));
+  try {
+    run('scan.mjs', root);
+    const out = execFileSync(process.execPath, [path.join(SKILL, 'scripts', 'build.mjs'), root], { encoding: 'utf8', env });
+    assert.equal(readGraph(root).meta.agent, 'none');
+    assert.match(out, /AGENT {2}none named: not an agent Floorplan recognises/);
+    assert.doesNotMatch(out, /CLAUDE\.LOCAL\.MD/);
+    for (const f of ['CLAUDE.local.md', 'AGENTS.md', 'GEMINI.md']) assert.ok(!fs.existsSync(path.join(root, f)), `no ${f}`);
   } finally { cleanup(root); }
 });
 

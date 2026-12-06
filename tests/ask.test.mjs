@@ -147,6 +147,25 @@ test('--engine picks one CLI and never falls back to the other', async () => {
   assert.match(failure.message, /Codex not found/);
 });
 
+test('a map built by an agent Floorplan does not name wants no CLI in particular: whichever is installed answers', async () => {
+  const built = path.join(root, 'floorplan', 'graph.json');
+  const saved = fs.readFileSync(built, 'utf8');
+  try {
+    const g = JSON.parse(saved);
+    g.meta.agent = 'none';
+    fs.writeFileSync(built, JSON.stringify(g));
+    const codexOnly = await serve({ FLOORPLAN_CLAUDE: path.join(root, 'no-such-cli'), FLOORPLAN_CODEX: path.join(FAKE, 'fake-codex.mjs') });
+    assert.equal(codexOnly.page.engine, 'codex');
+    assert.equal(codexOnly.page.want, null, 'no particular agent wanted, so the page names the one that answers');
+    const neither = await serve({ FLOORPLAN_CLAUDE: path.join(root, 'no-such-cli'), FLOORPLAN_CODEX: path.join(root, 'no-such-cli') });
+    assert.equal(neither.page.cli, false);
+    assert.equal(neither.page.want, null, 'the page falls back to the map\'s own "your AI coding agent"');
+    const [failure] = pick(await ask(neither, 'Anything?'), 'failure');
+    assert.equal(failure.code, 'cli_missing');
+    assert.match(failure.message, /Claude Code CLI or Codex not found/);
+  } finally { fs.writeFileSync(built, saved); }
+});
+
 // Windows: a newer npm install of Claude Code has the real program at <npm>/node_modules/@anthropic-ai/claude-code/bin/claude.exe, no cli.js, and only
 // shell shims beside it (the extensionless "claude" that `where claude` lists first, and claude.cmd), which can't be spawned. The server must use the real program.
 test('on Windows, a Claude Code npm install with only bin/claude.exe is found and run (not the shell shim)', { skip: process.platform !== 'win32' }, async () => {
