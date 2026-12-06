@@ -56,7 +56,7 @@ It's pattern matching, not a compiler, so it catches most connections but not al
 
 ## 3. The AI describes the system
 
-Claude or Codex reads the scan summary, READMEs, setup files and entry points, then writes `architecture.json`:
+Your coding agent reads the scan summary, READMEs, setup files and entry points, then writes `architecture.json`:
 
 - the main parts of your app, each with a plain summary;
 - the outside services it really talks to (databases, payment providers, email);
@@ -65,7 +65,9 @@ Claude or Codex reads the scan summary, READMEs, setup files and entry points, t
 
 The build then assigns every file to the deepest part whose patterns match, and reports anything left over.
 
-Next, `describe.mjs` writes a worksheet for each part. A worksheet is a digest of every file and endpoint: what it defines, its doc comments, what it uses, and which files import it, send it web requests or mention it by name (so a script started from `package.json` shows who starts it). It also quotes the code of every endpoint and the whole of very short files, a few lines each and at most 120 lines a worksheet, so the AI can see when something is still a placeholder ("replies OK and keeps nothing") instead of guessing from its name. Values that might be secret are masked in those quotes, and settings files like `.env` are never quoted. The AI fills in a name and description for each, saying what the code does today. On large projects, Claude Code splits the worksheets across parallel helpers.
+**When the repository declares its parts.** Some repositories keep a generated index of their own parts: `docs/floorplan/index.json` (or the folder named by `floorplan.out` in `.aether-docs.json`), with one page per part under `parts/` giving what it uses, what uses it, the outside services it owns and its folder. When the scan finds one, at the codebase root or the top of a repo under it, and there's no `architecture.json` yet, it writes one from those parts: each part keeps its name, its job becomes its summary, its folder its paths and its declared uses its connections, grouped by area, all tagged `declared`. The AI then keeps them as they are and goes straight to describing files and endpoints, which skips the most open-ended part of a first map. Floorplan only reads the index and its pages; it never writes to them. Without an index, nothing changes.
+
+Next, `describe.mjs` writes a worksheet for each part. A worksheet is a digest of every file and endpoint: what it defines, its doc comments, what it uses, and which files import it, send it web requests or mention it by name (so a script started from `package.json` shows who starts it). It also quotes the code of every endpoint and the whole of very short files, a few lines each and at most 120 lines a worksheet, so the AI can see when something is still a placeholder ("replies OK and keeps nothing") instead of guessing from its name. Values that might be secret are masked in those quotes, and settings files like `.env` are never quoted. The AI fills in a name and description for each, saying what the code does today. On large projects, agents that have parallel helpers split the worksheets across them.
 
 By default everything is written for the app's owner, not an engineer: what each thing does for the business, in everyday words. Ask for a developer-facing map and it switches to technical style.
 

@@ -24,14 +24,14 @@ skills/floorplan/
     blueprint.md             plan.json, for a map planned from a PRD
   scripts/             Node.js, no dependencies; the agent runs these
     status.mjs     is there a map, and how stale is it (runs when the skill loads)
-    scan.mjs       repos, files, imports, endpoints, requests → .cache/scan.json
+    scan.mjs       repos, files, imports, endpoints, requests → .cache/scan.json (and --connections <file>)
     plan.mjs       a blueprint's plan.json → the same .cache/scan.json
     build.mjs      validate, assign files, connect, Health, screens → graph.json + index.html
     describe.mjs   worksheets for the agent to name and describe files and endpoints
     refresh.mjs    incremental update: re-scan, carry over, flag changes, rebuild
     recent.mjs     facts for marking recent work
     open.mjs       start or reuse the map's server, and open the browser
-    lib/           extraction, import resolution, Nuxt auto-imports, route matching, Health, screens, which agent is running, helpers
+    lib/           extraction, import resolution, Nuxt auto-imports, route matching, Health, screens, which agent is running, declared parts, the connections export, helpers
   assets/
     viewer.html    the map (template the build fills in)
     ui/            viewer extensions: Theme button, blueprints, glossary, Health, recent work, screens, tour, waitlist card
@@ -128,6 +128,8 @@ The tests use Node's built-in test runner, so there's nothing to install (`npm t
 | `phone.test.mjs` | phone and tablet layout: the top bar wraps instead of overflowing, icon-only buttons keep a name, 44 px touch targets, the details sheet that opens when a box is tapped, the zoom buttons in the top row, the folding description and the AI-tool note shown only while asking (checks on the built page, not a real screen) |
 | `ask.test.mjs` | asking through Claude Code or Codex: which one is used, read-only, follow-ups, sign-in errors (stand-in CLIs in `fixtures/fake-cli/`) |
 | `any-agent.test.mjs` | the instructions any agent follows (`INSTRUCTIONS.md`) name no agent, model or vendor and point only at files that exist, and `SKILL.md` stays a thin adapter over them |
+| `connections.test.mjs` | the scan's connections export (`scan.mjs --connections`): the exact JSON for a fixture with known imports, requests and outside services, byte-identical runs, and the same output with or without declared parts (fixtures in `fixtures/connections-app` and `fixtures/connections-expected.json`) |
+| `declared.test.mjs` | a declared parts index seeds a first map (names, jobs, folders, uses), can live where `.aether-docs.json` says, changes nothing when missing, never overwrites an architecture.json, and is never written to (fixture in `fixtures/declared-parts`) |
 | `agents.test.mjs` | telling Claude Code from Codex, what a map built by each records and writes, and the name open.mjs gives the program that answers questions (another program answering to the `claude` command is named as itself) |
 | `unattended.test.mjs` | running without an agent session: a small driver follows `workflow.json` through a first map and a refresh with canned answers, using only `--json` and exit codes; the optional plain-language step (reworded, left alone, rejected for changing more than wording, or failed, with the map completing every time); nothing written outside `floorplan/`, a map that names no agent, git failures that fail loudly, the workflow file's names and schemas, `maskSecrets` as a stable export, and no change without unattended mode |
 | `read-only-install.test.mjs` | a skill whose files are read-only builds a map twice, and the files it puts next to the map stay writable, including over read-only ones an earlier version left (skips itself where read-only doesn't stop the user writing) |

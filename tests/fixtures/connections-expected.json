@@ -1,0 +1,109 @@
+{
+  "schema": "floorplan/connections@1",
+  "repos": [
+    "api",
+    "web"
+  ],
+  "files": [
+    {
+      "path": "api/payments.js",
+      "repo": "api",
+      "lang": "javascript"
+    },
+    {
+      "path": "api/routes/orders.js",
+      "repo": "api",
+      "lang": "javascript"
+    },
+    {
+      "path": "api/server.js",
+      "repo": "api",
+      "lang": "javascript"
+    },
+    {
+      "path": "web/src/api.js",
+      "repo": "web",
+      "lang": "javascript"
+    },
+    {
+      "path": "web/src/main.js",
+      "repo": "web",
+      "lang": "javascript"
+    }
+  ],
+  "imports": [
+    {
+      "from": "api/routes/orders.js",
+      "to": "api/payments.js",
+      "count": 1
+    },
+    {
+      "from": "api/server.js",
+      "to": "api/routes/orders.js",
+      "count": 1
+    },
+    {
+      "from": "web/src/main.js",
+      "to": "web/src/api.js",
+      "count": 1
+    }
+  ],
+  "endpoints": [
+    {
+      "file": "api/routes/orders.js",
+      "method": "GET",
+      "path": "/api/orders",
+      "count": 1
+    },
+    {
+      "file": "api/routes/orders.js",
+      "method": "POST",
+      "path": "/api/orders",
+      "count": 1
+    }
+  ],
+  "requests": [
+    {
+      "from": "web/src/api.js",
+      "to": "api/routes/orders.js",
+      "method": "GET",
+      "path": "/api/orders",
+      "crossRepo": true,
+      "count": 1
+    },
+    {
+      "from": "web/src/api.js",
+      "to": "api/routes/orders.js",
+      "method": "POST",
+      "path": "/api/orders",
+      "crossRepo": true,
+      "count": 1
+    }
+  ],
+  "outside": {
+    "packages": [
+      {
+        "from": "api/payments.js",
+        "package": "npm:stripe",
+        "count": 1
+      },
+      {
+        "from": "api/routes/orders.js",
+        "package": "npm:express",
+        "count": 1
+      },
+      {
+        "from": "api/server.js",
+        "package": "npm:express",
+        "count": 1
+      }
+    ],
+    "hosts": [
+      {
+        "from": "api/payments.js",
+        "host": "api.stripe.com",
+        "count": 1
+      }
+    ]
+  }
+}

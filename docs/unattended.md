@@ -57,6 +57,8 @@ Most also carry the human report as text (`report`, `summary` or `text`), which 
 | `warnings[]` | the problems' messages, when they aren't errors |
 | `summary` | the summary a model maps from: the same text the scan prints |
 | `scanFile` | where the scan was saved (`floorplan/.cache/scan.json`) |
+| `connectionsFile` | with `--connections <file>`: where the connections were written ([Connections](connections.md)) |
+| `declared` | the repository's declared parts ([How it works](how-it-works.md#3-the-ai-describes-the-system)): `seeded` (true when this scan wrote architecture.json from them), `sources` (the index files used), `parts` (how many), `problems` (indexes that couldn't be used, and why) |
 
 ### build.mjs: `floorplan/build-result@1`
 

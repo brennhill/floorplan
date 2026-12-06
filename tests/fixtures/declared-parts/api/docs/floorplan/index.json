@@ -1,0 +1,20 @@
+{
+ "name": "orders-api",
+ "outside_services": [
+  "stripe"
+ ],
+ "parts": {
+  "orders": {
+   "area": "selling",
+   "responsibility": "Takes and lists customers' orders."
+  },
+  "payments": {
+   "area": "money",
+   "responsibility": "Charges a customer's card for an order."
+  },
+  "server": {
+   "area": "selling",
+   "responsibility": "Starts the web server and sends each request to the part that answers it."
+  }
+ }
+}

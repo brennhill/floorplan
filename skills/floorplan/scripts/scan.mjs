@@ -4,9 +4,12 @@
 // Prints a compact summary meant to be read by Claude (the JSON itself can be large).
 //
 // usage: node scan.mjs [root] [--out <file>] [--include-worktrees] [--max-file-kb 2048] [--json] [--unattended]
+//                      [--connections <file>]
 //
 // --json prints one JSON object (floorplan/scan-result@1) instead of the summary; the summary is in it as
 // "summary". In unattended mode a repo git can't list, or finding no files at all, is an error (exit 1).
+// --connections <file> also writes the connections the scan found (imports, matched web requests, endpoints,
+// outside packages and hosts) as deterministic JSON, floorplan/connections@1: see docs/connections.md.
 
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -20,6 +23,8 @@ import { resolveRoutes, matchCalls, matchWayfinder, inertiaLinks } from './lib/r
 import { nuxtAutoImports } from './lib/nuxt.mjs';
 import { serverlessRoutes } from './lib/serverless.mjs';
 import { edgeFunctionRoutes } from './lib/supabase-functions.mjs';
+import { connectionsText } from './lib/connections.mjs';
+import { readDeclared, seedArchitecture } from './lib/declared.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const unattended = unattendedMode(args);
@@ -227,6 +232,20 @@ const scan = {
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, JSON.stringify(scan));
 if (!args.out) keepOutOfGit(outDir);
+// the scan's own connections, for other tools to compare against: no model, no architecture.json
+const connectionsFile = typeof args.connections === 'string' ? path.resolve(args.connections) : null;
+if (args.connections === true) { console.error('✗ --connections needs a file to write, e.g. --connections floorplan/connections.json'); process.exit(2); }
+if (connectionsFile) { fs.mkdirSync(path.dirname(connectionsFile), { recursive: true }); fs.writeFileSync(connectionsFile, connectionsText(scan)); }
+// The repository's declared parts, if it keeps an index of them: a first map starts from them (only read,
+// never written back). An architecture.json that already exists is left exactly as it is.
+const declared = readDeclared(root, repos);
+const archFile = path.join(outDir, 'architecture.json');
+let seeded = false;
+if (declared.indexes.length && !args.out && !fs.existsSync(archFile)) {
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(archFile, JSON.stringify(seedArchitecture(declared, path.basename(root)), null, 2) + '\n');
+  seeded = true;
+}
 
 function dedupeExt(list) {
   const m = new Map();
@@ -405,6 +424,18 @@ if (unread.length) {
   if (unread.length > 15) line(`  … ${unread.length - 15} more`);
   line();
 }
+if (declared.indexes.length) {
+  const n = declared.indexes.reduce((s, i) => s + i.parts.length, 0);
+  const noFolder = declared.indexes.flatMap((i) => i.parts.filter((p) => !p.folder).map((p) => p.name));
+  line(`DECLARED PARTS  ${n} part(s) from ${declared.indexes.map((i) => i.source).join(', ')}${seeded ? ': wrote floorplan/architecture.json from them' : ' (architecture.json already exists, so it was left as it is)'}`);
+  if (seeded) {
+    line('  Keep these parts, their names, jobs and declared uses. Don\'t redesign them: run build.mjs, add paths only where a part has no folder or files are unassigned, add project.summary, flows and a tour, then describe the files and endpoints.');
+    if (noFolder.length) line(`  ${noFolder.length} part(s) without a folder, so they claim no files yet: ${noFolder.slice(0, 12).join(', ')}${noFolder.length > 12 ? ' …' : ''}`);
+  }
+  line();
+}
+for (const p of declared.problems) { line(`DECLARED PARTS  ! ${p.source} ${p.problem}, so it wasn't used`); line(); }
+if (connectionsFile) line(`CONNECTIONS  wrote ${toPosix(path.relative(process.cwd(), connectionsFile))} (floorplan/connections@1)`);
 line('Next: read references/schema.md, explore entrypoints, then write floorplan/architecture.json and run build.mjs.');
 if (!args.json) console.log(out.join('\n'));
 else {
@@ -414,6 +445,8 @@ else {
     root: toPosix(root),
     rootName: scan.rootName,
     scanFile: toPosix(path.relative(root, outFile)),
+    ...(connectionsFile ? { connectionsFile: toPosix(path.relative(root, connectionsFile)) } : {}),
+    declared: { seeded, sources: declared.indexes.map((i) => i.source), parts: declared.indexes.reduce((s, i) => s + i.parts.length, 0), problems: declared.problems.map((p) => `${p.source} ${p.problem}`) },
     seconds: Number(((Date.now() - t0) / 1000).toFixed(1)),
     repos: repos.map((r) => ({ path: r.path, name: r.name, branch: r.branch, head: r.head, files: r.files, listed: r.listed !== false, ...(r.worktreeOf ? { worktreeOf: r.worktreeOf } : {}) })),
     skipped: found.skipped,

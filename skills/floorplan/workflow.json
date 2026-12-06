@@ -60,6 +60,7 @@
       "about": "A first map: scan, have the model write architecture.json until the build is clean, give it a chance to reword only the labels and summaries the build says use developer words (build.plainLanguage, a warning, never a failure: an optional step that puts the earlier architecture.json back if the rewording doesn't build), describe every file and endpoint, then mark recent work.",
       "steps": [
         { "id": "scan", "run": "scan.mjs", "args": ["--json"], "save": "scan" },
+        { "id": "declared-build", "about": "The scan started architecture.json from the repository's declared parts: build it first, and when that's already clean the model never writes the parts.", "when": [{ "path": "scan.declared.seeded", "op": "equals", "value": true }], "run": "build.mjs", "args": ["--json"], "save": "build", "allowFailure": true },
         {
           "id": "architecture",
           "repeat": [
@@ -203,6 +204,7 @@
         "You are drawing a map of a codebase that someone new can read like a system diagram: its parts, the outside services it uses, and how they connect. You can't ask anyone anything, so decide, and record anything uncertain in a summary.",
         "The scan summary lists the repos, a code tree with line counts, entrypoint candidates, the heaviest imports between folders, web requests matched to endpoints, and outside packages and hosts. Work from it. Don't try to read every file.",
         "Read the reference documents you were given: schema.md is the format of your answer (architecture.json), choosing-boundaries.md is how to carve a codebase into a good map, and writing-descriptions.md says how to write labels and summaries.",
+        "When the scan summary says DECLARED PARTS wrote architecture.json, the repository declares its own parts: start from your last architecture.json and keep every node tagged \"declared\" with its id, label, summary and parent, and every edge labelled \"uses (declared)\". Only add paths where a part has none, nodes for files no part claims, project.summary, flows and a tour.",
         "Explore just enough with your tools: READMEs, manifests (package.json, pyproject.toml, go.mod, docker-compose files, deploy configs) and entrypoints, then skim 1-2 files per candidate part until you can write a one-sentence summary for each. You're after the shape of the system, not a code review.",
         "Explore cheaply. Ask for several files in one turn when you can, and read the top of a file (start_line 1, end_line 60-80) rather than all of it; open more only if the top leaves its purpose unclear. Stop once every candidate part has its one-sentence summary: most codebases need 15-30 tool calls, and everything you read stays in the conversation and makes each later step slower.",
         "Don't invent. Add an external node, an edge or a flow step only for a connection you can point to: in the scan summary (imports, web requests, EXTERNAL PACKAGES, EXTERNAL HOSTS) or in code you read. A setting or a password that names a service is not evidence that the code talks to it; if you're unsure, leave it out and say so in a summary.",
